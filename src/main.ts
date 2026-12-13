@@ -7,6 +7,8 @@ const scene = new THREE.Scene();
 const sunDirection = new THREE.Vector3(-1.0, 0.5, -1.0);
 sunDirection.normalize();
 
+const domeRadius = 600.0;
+
 
 // Renderer: owns the canvas
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -51,7 +53,8 @@ const gradientShader = new THREE.ShaderMaterial({
 });
 const skyShader = new THREE.ShaderMaterial({
   uniforms: {
-    sunDirection: { value: sunDirection }
+    sunDirection: { value: sunDirection },
+    domeRadius: { value: domeRadius}
   },
   vertexShader: `
     varying vec3 pos;
@@ -68,11 +71,12 @@ const skyShader = new THREE.ShaderMaterial({
 
     varying vec3 pos;
     uniform vec3 sunDirection;
+    uniform float domeRadius;
 
     void main() {
-      vec3 sunDirection = sunDirection * 100.0;
-      vec3 gradient = mix(vec3(0.6, 0.6, 1.0), vec3(0.0, 0.0, 1.0), pos.y/100.0);
-      vec3 sunPointGradient = vec3(distance(sunDirection, pos)) / 10.0; 
+      vec3 sunDirection = sunDirection * domeRadius;
+      vec3 gradient = mix(vec3(0.6, 0.6, 1.0), vec3(0.0, 0.0, 1.0), pos.y/domeRadius);
+      vec3 sunPointGradient = vec3(distance(sunDirection, pos)) * 20.0/domeRadius; 
 
 
       gl_FragColor = vec4(gradient + max(1.0 - sunPointGradient, 0.0), 1.0);
@@ -85,9 +89,9 @@ const skyShader = new THREE.ShaderMaterial({
 
 // const gradientPlane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), gradientShader);
 
-const skyDome = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 24), skyShader);
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(domeRadius, 32, 24), skyShader);
 
-const dirLight = new THREE.DirectionalLight(0xFDF5C4, 3);
+const dirLight = new THREE.DirectionalLight(0xFDF5C4, 5);
 dirLight.position.copy(sunDirection);
 dirLight.castShadow = true;
 const envLight = new THREE.AmbientLight(0x6767FF, 0.3);
