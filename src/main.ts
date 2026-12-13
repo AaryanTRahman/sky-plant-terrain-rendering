@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/Addons.js';
 const scene = new THREE.Scene();
 
 //VARIABLES
-const sunDirection = new THREE.Vector3(1.0, 1.0, 1.0);
+const sunDirection = new THREE.Vector3(-1.0, 0.5, -1.0);
 sunDirection.normalize();
 
 
@@ -50,6 +50,9 @@ const gradientShader = new THREE.ShaderMaterial({
   depthWrite: false,
 });
 const skyShader = new THREE.ShaderMaterial({
+  uniforms: {
+    sunDirection: { value: sunDirection }
+  },
   vertexShader: `
     varying vec3 pos;
 
@@ -64,10 +67,16 @@ const skyShader = new THREE.ShaderMaterial({
     #endif
 
     varying vec3 pos;
+    uniform vec3 sunDirection;
 
     void main() {
+      vec3 sunDirection = sunDirection * 100.0;
       vec3 gradient = mix(vec3(0.6, 0.6, 1.0), vec3(0.0, 0.0, 1.0), pos.y/100.0);
-      gl_FragColor = vec4(gradient, 1.0);
+      vec3 sunPointGradient = vec3(distance(sunDirection, pos)) / 10.0; 
+
+
+      gl_FragColor = vec4(gradient + max(1.0 - sunPointGradient, 0.0), 1.0);
+      // gl_FragColor = vec4(1.0 - sunPointGradient, 1.0);
     }
   `,
   side: THREE.DoubleSide
@@ -78,9 +87,10 @@ const skyShader = new THREE.ShaderMaterial({
 
 const skyDome = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 24), skyShader);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+const dirLight = new THREE.DirectionalLight(0xFDF5C4, 3);
 dirLight.position.copy(sunDirection);
 dirLight.castShadow = true;
+const envLight = new THREE.AmbientLight(0x6767FF, 0.3);
 
 const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial);
 box.castShadow = true;
@@ -96,6 +106,7 @@ box.position.y = 1;
 
 scene.add(skyDome);
 scene.add(dirLight);
+scene.add(envLight);
 
 scene.add(box);
 scene.add(plane);
