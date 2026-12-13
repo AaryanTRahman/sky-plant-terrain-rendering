@@ -11,8 +11,29 @@ document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
 camera.position.set(0, 1, 5);
 
+//sky shader
+const skyShader = new THREE.ShaderMaterial({
+  vertexShader: `
+    varying vec2 vUv;          // handed to the fragment shader, interpolated per pixel
+
+    void main() {
+        vUv = uv;
+        gl_Position = /* a vec4 you build */;
+    }
+  `,
+  fragmentShader: `
+    void main(){
+      
+    }
+  `,   // a string
+  depthTest: false,
+  depthWrite: false,
+});
+
+
+
 // A mesh = geometry + material, added to a scene
-const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshNormalMaterial());
+const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), skyShader);
 scene.add(mesh);   // you need to create `scene` first: new THREE.Scene()
 
 // Render loop
