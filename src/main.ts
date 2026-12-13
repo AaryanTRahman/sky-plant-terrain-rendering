@@ -3,9 +3,15 @@ import { OrbitControls } from 'three/examples/jsm/Addons.js';
 
 const scene = new THREE.Scene();
 
+//VARIABLES
+const sunDirection = new THREE.Vector3(1.0, 1.0, 1.0);
+sunDirection.normalize();
+
+
 // Renderer: owns the canvas
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 
 // Camera: (fov in degrees, aspect ratio, near, far)
@@ -68,11 +74,31 @@ const skyShader = new THREE.ShaderMaterial({
 });
 
 
-// A mesh = geometry + material, added to a scene
-const gradientPlane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), gradientShader);
+// const gradientPlane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), gradientShader);
+
 const skyDome = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 24), skyShader);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+dirLight.position.copy(sunDirection);
+dirLight.castShadow = true;
+
+const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial);
+box.castShadow = true;
+box.receiveShadow = true;
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshStandardMaterial);
+plane.castShadow = true;
+plane.receiveShadow = true;
+
+plane.rotation.x = -Math.PI / 2;
+box.position.y = 1;
+
 // scene.add(gradientPlane); 
+
 scene.add(skyDome);
+scene.add(dirLight);
+
+scene.add(box);
+scene.add(plane);
 
 // Render loop
 
