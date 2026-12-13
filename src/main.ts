@@ -4,10 +4,10 @@ import { OrbitControls } from 'three/examples/jsm/Addons.js';
 const scene = new THREE.Scene();
 
 //VARIABLES
-const sunDirection = new THREE.Vector3(-1.0, 0.5, -1.0);
+const sunDirection = new THREE.Vector3(-1.0, 0.75, -1.0);
 sunDirection.normalize();
 
-const domeRadius = 600.0;
+const domeRadius = 1000.0;
 
 
 // Renderer: owns the canvas
@@ -57,6 +57,7 @@ const skyShader = new THREE.ShaderMaterial({
     domeRadius: { value: domeRadius}
   },
   vertexShader: `
+
     varying vec3 pos;
 
     void main(){
@@ -78,9 +79,7 @@ const skyShader = new THREE.ShaderMaterial({
       vec3 gradient = mix(vec3(0.6, 0.6, 1.0), vec3(0.0, 0.0, 1.0), pos.y/domeRadius);
       vec3 sunPointGradient = vec3(distance(sunDirection, pos)) * 20.0/domeRadius; 
 
-
       gl_FragColor = vec4(gradient + max(1.0 - sunPointGradient, 0.0), 1.0);
-      // gl_FragColor = vec4(1.0 - sunPointGradient, 1.0);
     }
   `,
   side: THREE.DoubleSide
@@ -99,7 +98,7 @@ const envLight = new THREE.AmbientLight(0x6767FF, 0.3);
 const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial);
 box.castShadow = true;
 box.receiveShadow = true;
-const plane = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshStandardMaterial);
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial);
 plane.castShadow = true;
 plane.receiveShadow = true;
 
@@ -122,6 +121,7 @@ const timer = new THREE.Timer();
 function animate() {
   requestAnimationFrame(animate);
   controls.update();
+  skyDome.position.copy(camera.position);
   renderer.render(scene, camera);
   timer.update();
   gradientShader.uniforms.uTime.value = timer.getElapsed(); 
