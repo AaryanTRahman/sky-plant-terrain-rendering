@@ -9,7 +9,7 @@ const scene = new THREE.Scene();
 
 //VARIABLES
 const sunDirection = new THREE.Vector3(-1.0, 0.75, -1.0);
-const domeRadius = 1000.0;
+const domeRadius = 500.0;
 
 sunDirection.normalize();
 
