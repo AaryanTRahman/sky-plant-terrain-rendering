@@ -20,12 +20,14 @@ void main() {
     vec3 gradient = mix(vec3(0.6, 0.6, 1.0), vec3(0.0, 0.0, 1.0), pos.y/domeRadius);
     vec3 sunDirectionDot = vec3(dot(sunDirection, viewDir));
 
-    vec3 hg = 0.25*PI * (1.0-g*g) * 1.0/((1.0+g*g-2.0*g*sunDirectionDot) * sqrt((1.0+g*g-2.0*g*sunDirectionDot)));
+    vec3 HG = 0.25*PI * (1.0-g*g) * 1.0/((1.0+g*g-2.0*g*sunDirectionDot) * sqrt((1.0+g*g-2.0*g*sunDirectionDot)));
+    vec3 RL = 3.0/(16.0*PI) * (1.0 + sunDirectionDot*sunDirectionDot);
 
     gl_FragColor = vec4(
-        gradient + 
+        (gradient * 0.0) + 
         (smoothstep(0.9995, 0.9999, sunDirectionDot) * 1.0) +
-        (hg * 0.02),
+        (HG * 0.02 * 1.0) +
+        (RL * 3.0 * 1.0),
         1.0
     );
 }
