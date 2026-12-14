@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
 
+import skyVert from './shaders/skyShader.vert?raw';
+import skyFrag from './shaders/skyShader.frag?raw';
+
 const scene = new THREE.Scene();
 
 //VARIABLES
@@ -10,7 +13,7 @@ sunDirection.normalize();
 const domeRadius = 1000.0;
 
 
-// Renderer: owns the canvas
+//renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -24,70 +27,17 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 
 //sky shader
-const gradientShader = new THREE.ShaderMaterial({
-  uniforms: { uTime: { value: 0 } },
-  vertexShader: `
-    varying vec2 vUv;          // handed to the fragment shader, interpolated per pixel
-
-    void main() {
-      vUv = uv;
-      gl_Position = vec4(position, 1.0); //cover whole screen
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    #ifdef GL_ES
-    precision mediump float;
-    #endif
-
-    varying vec2 vUv;
-    uniform float uTime;
-
-    void main() {
-        vec3 skyCol = mix(vec3(1.0, 0.5, 0.0), vec3(0.5, 0.0, 1.0), vUv.y);
-	      gl_FragColor = vec4(skyCol, 1.0);
-    }
-  `,   // a string
-  depthTest: false,
-  depthWrite: false,
-});
 const skyShader = new THREE.ShaderMaterial({
   uniforms: {
     sunDirection: { value: sunDirection },
     domeRadius: { value: domeRadius}
   },
-  vertexShader: `
-
-    varying vec3 pos;
-
-    void main(){
-      pos = position;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    #ifdef GL_ES
-    precision mediump float;
-    #endif
-
-    varying vec3 pos;
-    uniform vec3 sunDirection;
-    uniform float domeRadius;
-
-    void main() {
-      vec3 sunDirection = sunDirection * domeRadius;
-      vec3 gradient = mix(vec3(0.6, 0.6, 1.0), vec3(0.0, 0.0, 1.0), pos.y/domeRadius);
-      vec3 sunPointGradient = vec3(distance(sunDirection, pos)) * 20.0/domeRadius; 
-
-      gl_FragColor = vec4(gradient + max(1.0 - sunPointGradient, 0.0), 1.0);
-    }
-  `,
+  vertexShader: skyVert,
+  fragmentShader: skyFrag,
   side: THREE.DoubleSide
 });
 
-
-// const gradientPlane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), gradientShader);
-
+//Meshes and lights
 const skyDome = new THREE.Mesh(new THREE.SphereGeometry(domeRadius, 32, 24), skyShader);
 
 const dirLight = new THREE.DirectionalLight(0xFDF5C4, 5);
@@ -104,8 +54,6 @@ plane.receiveShadow = true;
 
 plane.rotation.x = -Math.PI / 2;
 box.position.y = 1;
-
-// scene.add(gradientPlane); 
 
 scene.add(skyDome);
 scene.add(dirLight);
@@ -124,7 +72,6 @@ function animate() {
   skyDome.position.copy(camera.position);
   renderer.render(scene, camera);
   timer.update();
-  gradientShader.uniforms.uTime.value = timer.getElapsed(); 
 }
 animate();
 
