@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
 
+//sky shader
 import skyVert from './shaders/skyShader.vert?raw';
 import skyFrag from './shaders/skyShader.frag?raw';
 
@@ -8,10 +9,9 @@ const scene = new THREE.Scene();
 
 //VARIABLES
 const sunDirection = new THREE.Vector3(-1.0, 0.75, -1.0);
-sunDirection.normalize();
-
 const domeRadius = 1000.0;
 
+sunDirection.normalize();
 
 //renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -79,5 +79,5 @@ animate();
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
   camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();   // easy to forget
+  camera.updateProjectionMatrix(); 
 });
