@@ -25,11 +25,18 @@ void main() {
 
     vec3 RLCol = RL * vec3(2.162, 3.306, 5.165);
 
+    vec3 C = vec3(0.0, -1000.0, 0.0);
+    vec3 L = cameraPosition - C;
+    vec3 atmosphereDistance = vec3(
+        -(dot(viewDir, L)) + sqrt((dot(viewDir, L))*(dot(viewDir, L)) - (dot(L, L) - 1200.0*1200.0))
+    );
+
     gl_FragColor = vec4(
         (gradient * 0.0) + 
-        (smoothstep(0.9995, 0.9999, sunDirectionDot) * 1.0) +
-        (HG * 0.02 * 1.0) +
-        (RLCol * 1.5 * 1.0),
+        (smoothstep(0.9995, 0.9999, sunDirectionDot) * 0.0) +
+        (HG * 0.02 * 0.0) +
+        (RLCol * 1.5 * 0.0) +
+        (atmosphereDistance / 1000.0),
         1.0
     );
 }
