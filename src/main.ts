@@ -59,8 +59,8 @@ scene.add(skyDome);
 scene.add(dirLight);
 scene.add(envLight);
 
-scene.add(box);
-scene.add(plane);
+// scene.add(box);
+// scene.add(plane);
 
 // Render loop
 
