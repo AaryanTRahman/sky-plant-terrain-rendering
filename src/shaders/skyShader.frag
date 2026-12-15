@@ -26,7 +26,7 @@ void main() {
 
     vec3 sunDirectionDot = vec3(dot(sunDirection, viewDir));
 
-    vec3 HG = 0.25*PI * (1.0-g*g) * 1.0/((1.0+g*g-2.0*g*sunDirectionDot) * sqrt((1.0+g*g-2.0*g*sunDirectionDot)));
+    vec3 HG = 1.0/4.0*PI * (1.0-g*g) * 1.0/((1.0+g*g-2.0*g*sunDirectionDot) * sqrt((1.0+g*g-2.0*g*sunDirectionDot)));
     vec3 RL = 3.0/(16.0*PI) * (1.0 + sunDirectionDot*sunDirectionDot);
 
     vec3 RLCol = RL * vec3(2.162, 3.306, 5.165);
@@ -69,10 +69,10 @@ void main() {
         rayDist2 = isnan(rayDist2) ? 0.0: rayDist2;
         bool ray2HitsGround = (
             ((dot(sunDirection, currentPos1))*(dot(sunDirection, currentPos1)) - (dot(currentPos1, currentPos1) - planetRadius*planetRadius) )>= 0.0 &&
-            (-(dot(sunDirection, currentPos1)) - sqrt((dot(sunDirection, currentPos1))*(dot(sunDirection, currentPos1)) - (dot(currentPos1, currentPos1) - atmosphereRadius*atmosphereRadius)))>= 0.0
+            (-(dot(sunDirection, currentPos1)) - sqrt((dot(sunDirection, currentPos1))*(dot(sunDirection, currentPos1)) - (dot(currentPos1, currentPos1) - planetRadius*planetRadius)))>= 0.0
         );
         float rayMarchSteps2 = 4.0;
-        vec3 rayMarchStep2 = (currentPos1 + sunDirection)*(rayDist2/rayMarchSteps2);
+        vec3 rayMarchStep2 = sunDirection*(rayDist2/rayMarchSteps2);
 
         //Ray 2
         float accumPer = 0.0;
