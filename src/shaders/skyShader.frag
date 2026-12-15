@@ -32,16 +32,19 @@ void main() {
     float atmosphereDistance = (
         -(dot(viewDir, L)) + sqrt((dot(viewDir, L))*(dot(viewDir, L)) - (dot(L, L) - atmosphereRadius*atmosphereRadius))
     );
+    atmosphereDistance = isnan(atmosphereDistance) ? 0.0: atmosphereDistance;
     float groundDistance = (
         -(dot(viewDir, L)) - sqrt((dot(viewDir, L))*(dot(viewDir, L)) - (dot(L, L) - planetRadius*planetRadius))
     );
-    float combinedDistance = min(atmosphereDistance, groundDistance);
+    groundDistance = isnan(groundDistance) ? 0.0 : groundDistance;
+    float groundMask = step(0.000001, groundDistance);
+    float combinedDistance = mix(atmosphereDistance, groundDistance, groundMask);
 
-    vec3 rayMarchStep = viewDir*(atmosphereDistance/4.0);
+    vec3 rayMarchStep = viewDir*(combinedDistance/4.0);
     float H = 90.0;
     float densityMarchAccumulate = 0.0;
     for(int i=1; i<=4; i++){
-        densityMarchAccumulate += exp(-(length(rayMarchStep*float(i) + L) - planetRadius)/H) * length(rayMarchStep) * step(0.0, length(rayMarchStep*float(i) + L) - planetRadius);
+        densityMarchAccumulate += exp(-(length(rayMarchStep*float(i) + L) - planetRadius)/H) * length(rayMarchStep);
     }
 
     gl_FragColor = vec4(
@@ -49,7 +52,7 @@ void main() {
         (smoothstep(0.9995, 0.9999, sunDirectionDot) * 0.0) +
         (HG * 0.02 * 0.0) +
         (RLCol * 1.5 * 0.0) +
-        vec3(groundDistance / 1000.0) * 0.0 +
+        vec3(combinedDistance / 1000.0) * 0.0 +
         vec3(densityMarchAccumulate * 0.001) * 1.0,
         1.0
     );
