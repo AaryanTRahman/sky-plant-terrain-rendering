@@ -13,15 +13,15 @@ uniform float domeRadius;
 
 const float sunIntensity = 1.0;
 
-const float planetRadius = 6360.0;
-const float atmosphereRadius = 6420.0;
+const float planetRadius = 6360000.0;
+const float atmosphereRadius = 6420000.0;
 
-const vec3 BrScat = vec3(5.8e-3, 13.5e-3, 33.1e-3);
+const vec3 BrScat = vec3(5.8e-6, 13.5e-6, 33.1e-6);
 const vec3 BrExt = BrScat;
 const vec3 BmScat = vec3(21.0e-6);
 const vec3 BmExt = 1.1*BmScat;
-const float Hr = 8.0;
-const float Hm = 1.2;
+const float Hr = 8000.0;
+const float Hm = 1200.0;
 const float g = 0.76;
 
 //Density Maps
@@ -146,7 +146,7 @@ void main() {
     color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
 
     gl_FragColor = vec4(
-        color * 1.0 + (smoothstep(0.9995, 0.9999, sunDirectionDot) * 1.0),
+        color * 1.0 + (smoothstep(0.9995, 0.9999, sunDirectionDot) * 0.0),
         1.0
     );
 }

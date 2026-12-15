@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
+import GUI from 'lil-gui';
 
 //sky shader
 import skyVert from './shaders/skyShader.vert?raw';
@@ -7,9 +8,32 @@ import skyFrag from './shaders/skyShader.frag?raw';
 
 const scene = new THREE.Scene();
 
-//VARIABLES
-const sunDirection = new THREE.Vector3(-1.0, 0.1, -1.0);
+//GUI & VARIABLES
+const gui = new GUI({title: 'Scene Controls', width: 280});
+const sunParam = {elevation: 0.0, azimuth: 0.0};
+
+const sunDirection = new THREE.Vector3();
 const domeRadius = 100.0;
+
+function updateSunDirection() {
+  const phi = THREE.MathUtils.degToRad(sunParam.elevation);
+  const theta = THREE.MathUtils.degToRad(sunParam.azimuth);
+
+  const cosPhi = Math.cos(phi);
+  sunDirection
+    .set(
+      cosPhi * Math.sin(theta),
+      Math.sin(phi),
+      cosPhi * Math.cos(theta)
+    )
+    .normalize();
+}
+
+updateSunDirection(); // Set initial direction
+
+gui.add(sunParam, 'elevation', -90.0, 90.0, 0.5).name('Elevation').onChange(updateSunDirection);
+gui.add(sunParam, 'azimuth', 0.0, 360.0, 0.5).name('Azimuth').onChange(updateSunDirection);
+//VARIABLES
 
 sunDirection.normalize();
 
@@ -71,6 +95,7 @@ const timer = new THREE.Timer();
 function animate() {
   requestAnimationFrame(animate);
   controls.update();
+  dirLight.position.copy(sunDirection);
   skyDome.position.copy(camera.position);
   renderer.render(scene, camera);
   timer.update();
