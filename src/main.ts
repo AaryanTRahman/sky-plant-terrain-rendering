@@ -8,7 +8,7 @@ import skyFrag from './shaders/skyShader.frag?raw';
 const scene = new THREE.Scene();
 
 //VARIABLES
-const sunDirection = new THREE.Vector3(-1.0, 0.5, -1.0);
+const sunDirection = new THREE.Vector3(-1.0, 0.1, -1.0);
 const domeRadius = 500.0;
 
 sunDirection.normalize();
@@ -21,7 +21,7 @@ document.body.appendChild(renderer.domElement);
 
 // Camera: (fov in degrees, aspect ratio, near, far)
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
-camera.position.set(0, 1, 5);
+camera.position.set(10, 3, 20);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -59,8 +59,8 @@ scene.add(skyDome);
 scene.add(dirLight);
 scene.add(envLight);
 
-// scene.add(box);
-// scene.add(plane);
+scene.add(box);
+scene.add(plane);
 
 // Render loop
 

@@ -1,5 +1,5 @@
 #ifdef GL_ES
-precision mediump float;
+precision highp float;
 #endif
 
 const float PI = 3.14159265359;
@@ -11,81 +11,121 @@ varying vec3 vWorldPosition;
 uniform vec3 sunDirection;
 uniform float domeRadius;
 
-const float g = 0.75;
-const float planetRadius = 1000.0;
-const float atmosphereRadius = 5000.0;
-const float H = 200.0;
+const float sunIntensity = 1.0;
 
-//Density Map
-float getDensity(float h){
-    return exp(-h/H);
+const float planetRadius = 6360.0;
+const float atmosphereRadius = 6420.0;
+
+const vec3 BrScat = vec3(5.8e-3, 13.5e-3, 33.1e-3);
+const vec3 BrExt = BrScat;
+const vec3 BmScat = vec3(21.0e-6);
+const vec3 BmExt = 1.1*BmScat;
+const float Hr = 8.0;
+const float Hm = 1.2;
+const float g = 0.76;
+
+//Density Maps
+float getDensityR(float h){
+    return exp(-h/Hr);
+}
+float getDensityM(float h){
+    return exp(-h/Hm);
+}
+//Phase functions
+float Pr(float m){
+    return 3.0/(16.0*PI) * (1.0+m*m);
+}
+float Pm(float m, float g){
+    return 1.0/(4.0*PI) * (1.0-g*g)/(1.0+g*g-2.0*g*m)*sqrt(1.0+g*g-2.0*g*m);
+}
+
+vec2 intersectSphere(vec3 ro, vec3 rd, float rad) {
+    float b = dot(ro, rd);
+    float c = dot(ro, ro) - rad * rad;
+    float h = b * b - c;
+    if (h < 0.0) return vec2(-1.0);
+    h = sqrt(h);
+    return vec2(-b - h, -b + h);
 }
 
 void main() {
     vec3 viewDir = normalize(vWorldPosition - cameraPosition);
 
-    vec3 sunDirectionDot = vec3(dot(sunDirection, viewDir));
-
-    vec3 HG = 1.0/4.0*PI * (1.0-g*g) * 1.0/((1.0+g*g-2.0*g*sunDirectionDot) * sqrt((1.0+g*g-2.0*g*sunDirectionDot)));
-    vec3 RL = 3.0/(16.0*PI) * (1.0 + sunDirectionDot*sunDirectionDot);
-
-    vec3 RLCol = RL * vec3(2.162, 3.306, 5.165);
+    float sunDirectionDot = dot(sunDirection, viewDir);
 
     vec3 PlanetCenter = vec3(0.0, -planetRadius, 0.0);
     vec3 L = cameraPosition - PlanetCenter;
 
-    float atmosphereDistance = (
-        -(dot(viewDir, L)) + sqrt((dot(viewDir, L))*(dot(viewDir, L)) - (dot(L, L) - atmosphereRadius*atmosphereRadius))
-    );
-    atmosphereDistance = isnan(atmosphereDistance) ? 0.0: atmosphereDistance;
+    vec2 atmoHitDistance = intersectSphere(L, viewDir, atmosphereRadius);
+    if(atmoHitDistance.y < 0.0){
+        gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
 
-    float groundDistance = (
-        -(dot(viewDir, L)) - sqrt((dot(viewDir, L))*(dot(viewDir, L)) - (dot(L, L) - planetRadius*planetRadius))
-    );
-    groundDistance = isnan(groundDistance) ? 0.0 : groundDistance;
+    vec2 groundHitDistance = intersectSphere(L, viewDir, planetRadius);
+    float tStart = max(atmoHitDistance.x, 0.0);
+    float tEnd = atmoHitDistance.y;
+    if(groundHitDistance.x > 0.0){
+        tEnd = min(tEnd, groundHitDistance.x);
+    }
 
-    float groundMask = step(0.000001, groundDistance);
-    
-    float combinedDistance = mix(atmosphereDistance, groundDistance, groundMask);
+    const int viewSteps = 16;
+    const int sunSteps = 8;
 
-    // Density Accumulation Only
-    // float rayMarchSteps1 = 10.0;
-    // vec3 rayMarchStep1 = viewDir*(combinedDistance/rayMarchSteps1);
-    // float densityMarchAccumulate = 0.0;
-    // for(int i=1; i<int(rayMarchSteps1); i++){
-    //     densityMarchAccumulate += exp(-(length(rayMarchStep1*(float(i) - 0.5) + L) - planetRadius)/H) * length(rayMarchStep1);
-    // }
+    float dt = (tEnd - tStart) / float(viewSteps);
+    vec3 viewOpticalDepth = vec3(0.0);
+    vec3 totalLight = vec3(0.0);
 
-    //Ray 1
-    float rayMarchSteps1 = 10.0;
-    vec3 rayMarchStep1 = viewDir*(combinedDistance/rayMarchSteps1);
-    float accumTotal = 0.0;
-    for(int i=0; i<int(rayMarchSteps1); i++){
-        vec3 currentPos1 = rayMarchStep1*(float(i)+0.5) + L;
-        
-        float rayDist2 = (
-            -(dot(sunDirection, currentPos1)) + sqrt((dot(sunDirection, currentPos1))*(dot(sunDirection, currentPos1)) - (dot(currentPos1, currentPos1) - atmosphereRadius*atmosphereRadius))  
+
+    //Ray 1 loop
+    for(int i=0; i<viewSteps; i++){
+        float t = tStart + (float(i) + 0.5) * dt;
+        vec3 currentPos1 = L + viewDir*t;
+        float h = length(currentPos1) - planetRadius;
+
+        float rhoR = getDensityR(h);
+        float rhoM = getDensityM(h);
+
+        viewOpticalDepth += (
+            (BrExt*rhoR + BmExt*rhoM) * dt
         );
-        rayDist2 = isnan(rayDist2) ? 0.0: rayDist2;
-        bool ray2HitsGround = (
-            ((dot(sunDirection, currentPos1))*(dot(sunDirection, currentPos1)) - (dot(currentPos1, currentPos1) - planetRadius*planetRadius) )>= 0.0 &&
-            (-(dot(sunDirection, currentPos1)) - sqrt((dot(sunDirection, currentPos1))*(dot(sunDirection, currentPos1)) - (dot(currentPos1, currentPos1) - planetRadius*planetRadius)))>= 0.0
-        );
-        float rayMarchSteps2 = 4.0;
-        vec3 rayMarchStep2 = sunDirection*(rayDist2/rayMarchSteps2);
+        vec3 transmittanceView = exp(-viewOpticalDepth);
 
-        //Ray 2
-        float accumPer = 0.0;
-        for(int j=0; j<int(rayMarchSteps2); j++){
-            vec3 currentPos2 = rayMarchStep2*(float(j)+0.5) + currentPos1;
-            accumPer += getDensity(length(currentPos2) - planetRadius)*length(rayMarchStep2);
+        //Ray 2 math
+
+        vec2 sunAtmoHitDistance = intersectSphere(currentPos1, sunDirection, atmosphereRadius);
+        vec2 sunGroundHitDistance = intersectSphere(currentPos1, sunDirection, planetRadius);
+
+        bool blockedByGround = (sunGroundHitDistance.x > 0.0);
+        vec3 transmittanceSun = vec3(0.0);
+
+        if(!blockedByGround && sunAtmoHitDistance.y > 0.0){
+            float sunEnd = sunAtmoHitDistance.y;
+            float dtSun = sunEnd / float(sunSteps);
+            vec3 sunOpticalDepth = vec3(0.0);
+
+            for(int j=0; j<sunSteps; j++){
+                float tSun = (float(j) + 0.5) * dtSun;
+                vec3 currentPos2 = currentPos1 + sunDirection * tSun;
+                float hSun = length(currentPos2) - planetRadius;
+
+                sunOpticalDepth += (
+                    BrExt * getDensityR(hSun) + BmExt * getDensityM(hSun)
+                ) * dtSun;
+            }
+            transmittanceSun += exp(-sunOpticalDepth);
         }
 
-        accumTotal += (
-            (getDensity(length(currentPos1) - planetRadius) + accumPer)*length(rayMarchStep1)
+        vec3 scatteredRadiance = (
+            BrScat*rhoR*Pr(sunDirectionDot) +
+            BmScat*rhoM*Pm(sunDirectionDot, g)
         );
+
+        totalLight += (
+            transmittanceView * transmittanceSun * scatteredRadiance * sunIntensity * dt
+        );
+
     }
-    float transmittance = exp(-accumTotal);
     
 
     // gl_FragColor = vec4(
@@ -93,8 +133,20 @@ void main() {
     //     ((HG * 0.02 * 1.0) + (RLCol * 1.5 * 1.0)) * densityMarchAccumulate * 0.005,
     //     1.0
     // );
+    // gl_FragColor = vec4(
+    //     vec3(transmittance),
+    //     1.0
+    // );
+
+    // Simple Reinhard tone mapping + gamma
+
+    const float exposure = 12.5;
+
+    vec3 color = vec3(1.0) - exp(-totalLight * exposure);
+    color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
+
     gl_FragColor = vec4(
-        vec3(transmittance),
+        color + (smoothstep(0.9995, 0.9999, sunDirectionDot) * 1.0),
         1.0
     );
 }
