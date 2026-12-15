@@ -146,7 +146,7 @@ void main() {
     color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
 
     gl_FragColor = vec4(
-        color + (smoothstep(0.9995, 0.9999, sunDirectionDot) * 1.0),
+        color * 1.0 + (smoothstep(0.9995, 0.9999, sunDirectionDot) * 1.0),
         1.0
     );
 }

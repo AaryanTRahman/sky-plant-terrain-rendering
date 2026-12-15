@@ -9,7 +9,7 @@ const scene = new THREE.Scene();
 
 //VARIABLES
 const sunDirection = new THREE.Vector3(-1.0, 0.1, -1.0);
-const domeRadius = 500.0;
+const domeRadius = 100.0;
 
 sunDirection.normalize();
 
@@ -34,7 +34,9 @@ const skyShader = new THREE.ShaderMaterial({
   },
   vertexShader: skyVert,
   fragmentShader: skyFrag,
-  side: THREE.DoubleSide
+  side: THREE.DoubleSide,
+  depthTest: false,
+  depthWrite: false
 });
 
 //Meshes and lights
