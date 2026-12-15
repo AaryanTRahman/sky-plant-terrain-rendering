@@ -13,7 +13,7 @@ uniform float domeRadius;
 
 const float g = 0.75;
 const float planetRadius = 100.0;
-const float atmosphereRadius = 1000.0;
+const float atmosphereRadius = 200.0;
 const float H = 100.0;
 
 void main() {
