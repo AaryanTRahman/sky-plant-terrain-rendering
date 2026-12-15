@@ -49,11 +49,11 @@ void main() {
 
     gl_FragColor = vec4(
         (gradient * 0.0) + 
-        (smoothstep(0.9995, 0.9999, sunDirectionDot) * 0.0) +
-        (HG * 0.02 * 0.0) +
-        (RLCol * 1.5 * 0.0) +
+        (smoothstep(0.9995, 0.9999, sunDirectionDot) * 1.0) +
+        ((HG * 0.02 * 1.0) +
+        (RLCol * 1.5 * 1.0)) * densityMarchAccumulate * 0.005 +
         vec3(combinedDistance / 1000.0) * 0.0 +
-        vec3(densityMarchAccumulate * 0.001) * 1.0,
+        vec3(densityMarchAccumulate * 0.01) * 0.0,
         1.0
     );
 }
