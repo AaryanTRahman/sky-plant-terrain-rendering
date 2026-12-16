@@ -14,7 +14,7 @@ uniform float domeRadius;
 const float sunIntensity = 1.0;
 
 const float planetRadius = 6360.0;
-const float atmosphereRadius = 6420.0;
+const float atmosphereRadius = 6620.0;
 
 const vec3 BrScat = vec3(5.8e-3, 13.5e-3, 33.1e-3);
 const vec3 BrExt = BrScat;
