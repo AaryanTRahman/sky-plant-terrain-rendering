@@ -13,16 +13,19 @@ uniform float domeRadius;
 
 const float sunIntensity = 1.0;
 
-const float planetRadius = 6360000.0;
-const float atmosphereRadius = 6420000.0;
+const float planetRadius = 6360.0;
+const float atmosphereRadius = 6420.0;
 
-const vec3 BrScat = vec3(5.8e-6, 13.5e-6, 33.1e-6);
+const vec3 BrScat = vec3(5.8e-3, 13.5e-3, 33.1e-3);
 const vec3 BrExt = BrScat;
-const vec3 BmScat = vec3(21.0e-6);
+const vec3 BmScat = vec3(21.0e-3);
 const vec3 BmExt = 1.1*BmScat;
-const float Hr = 8000.0;
-const float Hm = 1200.0;
+const float Hr = 8.0;
+const float Hm = 1.2;
 const float g = 0.76;
+
+
+
 
 //Density Maps
 float getDensityR(float h){
@@ -36,7 +39,7 @@ float Pr(float m){
     return 3.0/(16.0*PI) * (1.0+m*m);
 }
 float Pm(float m, float g){
-    return 1.0/(4.0*PI) * (1.0-g*g)/(1.0+g*g-2.0*g*m)*sqrt(1.0+g*g-2.0*g*m);
+    return 1.0/(4.0*PI) * (1.0-g*g)/((1.0+g*g-2.0*g*m)*sqrt(1.0+g*g-2.0*g*m));
 }
 
 vec2 intersectSphere(vec3 ro, vec3 rd, float rad) {
@@ -57,16 +60,20 @@ void main() {
     vec3 L = cameraPosition - PlanetCenter;
 
     vec2 atmoHitDistance = intersectSphere(L, viewDir, atmosphereRadius);
+    bool hitsAtmo = true;
     if(atmoHitDistance.y < 0.0){
-        gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-        return;
+        // gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        // return;
+        hitsAtmo = false;
     }
 
     vec2 groundHitDistance = intersectSphere(L, viewDir, planetRadius);
     float tStart = max(atmoHitDistance.x, 0.0);
-    float tEnd = atmoHitDistance.y;
+    float tEnd = max(atmoHitDistance.y, 0.0);
+    bool hitsGround = false;
     if(groundHitDistance.x > 0.0){
         tEnd = min(tEnd, groundHitDistance.x);
+        hitsGround = true;
     }
 
     const int viewSteps = 16;
@@ -75,7 +82,7 @@ void main() {
     float dt = (tEnd - tStart) / float(viewSteps);
     vec3 viewOpticalDepth = vec3(0.0);
     vec3 totalLight = vec3(0.0);
-
+    vec3 transmittanceView = vec3(0.0);
 
     //Ray 1 loop
     for(int i=0; i<viewSteps; i++){
@@ -89,7 +96,7 @@ void main() {
         viewOpticalDepth += (
             (BrExt*rhoR + BmExt*rhoM) * dt
         );
-        vec3 transmittanceView = exp(-viewOpticalDepth);
+        transmittanceView = exp(-viewOpticalDepth);
 
         //Ray 2 math
 
@@ -125,6 +132,9 @@ void main() {
             transmittanceView * transmittanceSun * scatteredRadiance * sunIntensity * dt
         );
 
+    }
+    if(sunDirectionDot > 0.99995 && !hitsGround){
+        totalLight += sunIntensity * transmittanceView;
     }
     
 
