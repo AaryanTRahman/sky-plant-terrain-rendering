@@ -31,7 +31,7 @@ function updateSunDirection() {
 
 updateSunDirection(); // Set initial direction
 
-gui.add(sunParam, 'elevation', -90.0, 90.0, 0.5).name('Elevation').onChange(updateSunDirection);
+gui.add(sunParam, 'elevation', -10.0, 90.0, 0.5).name('Elevation').onChange(updateSunDirection);
 gui.add(sunParam, 'azimuth', 0.0, 360.0, 0.5).name('Azimuth').onChange(updateSunDirection);
 //VARIABLES
 
