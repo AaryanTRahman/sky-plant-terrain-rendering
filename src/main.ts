@@ -53,6 +53,8 @@ controls.enableDamping = true;
 //sky shader
 const skyShader = new THREE.ShaderMaterial({
   uniforms: {
+    uProjInv:  { value: camera.projectionMatrixInverse },
+    uCamWorld: { value: camera.matrixWorld }, 
     sunDirection: { value: sunDirection },
     domeRadius: { value: domeRadius}
   },
@@ -65,6 +67,8 @@ const skyShader = new THREE.ShaderMaterial({
 
 //Meshes and lights
 const skyDome = new THREE.Mesh(new THREE.SphereGeometry(domeRadius, 32, 24), skyShader);
+const skyQuad = new THREE.Mesh(new THREE.PlaneGeometry(2,2), skyShader);
+skyQuad.frustumCulled = false;
 
 const dirLight = new THREE.DirectionalLight(0xFDF5C4, 5);
 dirLight.position.copy(sunDirection);
@@ -81,7 +85,8 @@ plane.receiveShadow = true;
 plane.rotation.x = -Math.PI / 2;
 box.position.y = 1;
 
-scene.add(skyDome);
+// scene.add(skyDome);
+scene.add(skyQuad);
 scene.add(dirLight);
 scene.add(envLight);
 

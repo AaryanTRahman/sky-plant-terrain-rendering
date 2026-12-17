@@ -5,23 +5,27 @@ precision highp float;
 const float PI = 3.14159265359;
 
 varying vec3 pos;
-varying vec3 viewDir;
+// varying vec3 viewDir;
 varying vec3 vWorldPosition;
+
+uniform mat4 uProjInv;
+uniform mat4 uCamWorld;
+varying vec2 vNdc;
 
 uniform vec3 sunDirection;
 uniform float domeRadius;
 
 const float sunIntensity = 1.0;
 
-const float planetRadius = 6360.0;
-const float atmosphereRadius = 6620.0;
+const float planetRadius = 6360000.0;
+const float atmosphereRadius = 6620000.0;
 
-const vec3 BrScat = vec3(5.8e-3, 13.5e-3, 33.1e-3);
+const vec3 BrScat = vec3(5.8e-6, 13.5e-6, 33.1e-6);
 const vec3 BrExt = BrScat;
-const vec3 BmScat = vec3(21.0e-3);
+const vec3 BmScat = vec3(21.0e-6);
 const vec3 BmExt = 1.1*BmScat;
-const float Hr = 8.0;
-const float Hm = 1.2;
+const float Hr = 8000.0;
+const float Hm = 1200.0;
 const float g = 0.76;
 
 
@@ -52,7 +56,11 @@ vec2 intersectSphere(vec3 ro, vec3 rd, float rad) {
 }
 
 void main() {
-    vec3 viewDir = normalize(vWorldPosition - cameraPosition);
+    // vec3 viewDir = projectionMatrixInverse * vWorldPosition;
+
+    vec4 p = uProjInv * vec4(vNdc, 1.0, 1.0);               // NDC -> view (not yet divided)
+    vec3 viewPos = p.xyz / p.w;                             // divide by w
+    vec3 viewDir = normalize((uCamWorld * vec4(viewPos, 0.0)).xyz);  // view -> world, rotation only
 
     float sunDirectionDot = dot(sunDirection, viewDir);
 
@@ -159,4 +167,5 @@ void main() {
         color * 1.0 + (smoothstep(0.9995, 0.9999, sunDirectionDot) * 0.0),
         1.0
     );
+    // gl_FragColor = vec4(viewDir * 0.5 + 0.5, 1.0);    
 }

@@ -1,9 +1,8 @@
 - Sliders:
- - sun pos
  - coefficients
+ - steps
 - MultiScatter Aprox using RDR2 method
 - Accurate sun light
 - Accurate ambient light
 - Raymarched clouds
 - integrate geometry into depth buffer for shader
-- 
