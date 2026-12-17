@@ -19,15 +19,15 @@ const uCamPosition = new THREE.Vector3();
 
 const sunIntensity = 1.0;
 
-const planetRadius = 636000.0;
-const atmosphereRadius = 662000.0;
+const planetRadius = 6360000.0;
+const atmosphereRadius = 6620000.0;
 
-const BrScat = new THREE.Vector3(5.8e-5, 13.5e-5, 33.1e-5);
+const BrScat = new THREE.Vector3(5.8e-6, 13.5e-6, 33.1e-6);
 const BrExt = BrScat;
-const BmScat = new THREE.Vector3().setScalar(21.0e-5);
+const BmScat = new THREE.Vector3().setScalar(21.0e-6);
 const BmExt = BmScat.clone().multiplyScalar(1.1);
-const Hr = 800.0;
-const Hm = 120.0;
+const Hr = 8000.0;
+const Hm = 1200.0;
 const g = 0.8;
 
 function updateSunDirection() {
