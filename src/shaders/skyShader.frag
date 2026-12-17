@@ -10,10 +10,14 @@ varying vec3 vWorldPosition;
 
 uniform mat4 uProjInv;
 uniform mat4 uCamWorld;
+uniform vec3 uCamPosition;
 varying vec2 vNdc;
 
+uniform sampler2D tScene;
+uniform sampler2D tDepth;
+varying vec2 vUv;
+
 uniform vec3 sunDirection;
-uniform float domeRadius;
 
 const float sunIntensity = 1.0;
 
@@ -56,32 +60,39 @@ vec2 intersectSphere(vec3 ro, vec3 rd, float rad) {
 }
 
 void main() {
-    // vec3 viewDir = projectionMatrixInverse * vWorldPosition;
+    vec3 sceneColor = texture2D(tScene, vUv).rgb;
+    float depth = texture2D(tDepth, vUv).r;
+    
+    // screen position -> camera space
+    vec4 ndc = vec4(vec3(vUv, depth) * 2.0 - 1.0, 1.0);
+    vec4 p = uProjInv * ndc;
+    vec3 viewPoint = p.xyz / p.w;
 
-    vec4 p = uProjInv * vec4(vNdc, 1.0, 1.0);               // NDC -> view (not yet divided)
-    vec3 viewPos = p.xyz / p.w;                             // divide by w
-    vec3 viewDir = normalize((uCamWorld * vec4(viewPos, 0.0)).xyz);  // view -> world, rotation only
+    // camera space -> world direction
+    vec3 viewDir = normalize((uCamWorld * vec4(viewPoint, 0.0)).xyz);
+
+    // scene depth as a distance along the ray
+    float sceneDist = length(viewPoint);
+    bool hitsMesh = depth < 1.0;
 
     float sunDirectionDot = dot(sunDirection, viewDir);
 
     vec3 PlanetCenter = vec3(0.0, -planetRadius, 0.0);
-    vec3 L = cameraPosition - PlanetCenter;
+    vec3 L = uCamPosition - PlanetCenter;
 
     vec2 atmoHitDistance = intersectSphere(L, viewDir, atmosphereRadius);
-    bool hitsAtmo = true;
-    if(atmoHitDistance.y < 0.0){
-        // gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-        // return;
-        hitsAtmo = false;
-    }
+    bool hitsAtmo = atmoHitDistance.y < 0.0;
 
     vec2 groundHitDistance = intersectSphere(L, viewDir, planetRadius);
     float tStart = max(atmoHitDistance.x, 0.0);
     float tEnd = max(atmoHitDistance.y, 0.0);
-    bool hitsGround = false;
-    if(groundHitDistance.x > 0.0){
+    bool hitsGround = groundHitDistance.x > 0.0;
+    
+    if(hitsGround){
         tEnd = min(tEnd, groundHitDistance.x);
-        hitsGround = true;
+    }
+    if(hitsMesh){
+        tEnd = sceneDist;
     }
 
     const int viewSteps = 16;
@@ -141,8 +152,8 @@ void main() {
         );
 
     }
-    if(sunDirectionDot > 0.99995 && !hitsGround){
-        totalLight += sunIntensity * transmittanceView;
+    if(!hitsMesh && !hitsGround){
+        totalLight += sunIntensity * transmittanceView * smoothstep(0.99995, 0.999999, sunDirectionDot);
     }
     
 
@@ -164,8 +175,8 @@ void main() {
     color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
 
     gl_FragColor = vec4(
-        color * 1.0 + (smoothstep(0.9995, 0.9999, sunDirectionDot) * 0.0),
+        sceneColor + color * 1.0,
         1.0
     );
-    // gl_FragColor = vec4(viewDir * 0.5 + 0.5, 1.0);    
+    // gl_FragColor = vec4(vec3(depth), 1.0);
 }
