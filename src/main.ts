@@ -16,7 +16,19 @@ const sunParam = {elevation: 20.0, azimuth: 30.0};
 
 const sunDirection = new THREE.Vector3();
 const uCamPosition = new THREE.Vector3();
-const domeRadius = 100.0;
+
+const sunIntensity = 1.0;
+
+const planetRadius = 6360000.0;
+const atmosphereRadius = 6620000.0;
+
+const BrScat = new THREE.Vector3(5.8e-6, 13.5e-6, 33.1e-6);
+const BrExt = BrScat;
+const BmScat = new THREE.Vector3().setScalar(21.0e-6);
+const BmExt = BmScat.clone().multiplyScalar(1.1);
+const Hr = 8000.0;
+const Hm = 1200.0;
+const g = 0.76;
 
 function updateSunDirection() {
   const phi = THREE.MathUtils.degToRad(sunParam.elevation);
@@ -50,7 +62,7 @@ const size = renderer.getDrawingBufferSize(new THREE.Vector2());
 const rt = new THREE.WebGLRenderTarget(size.x, size.y, {
   type: THREE.HalfFloatType,
   depthTexture: new THREE.DepthTexture(size.x, size.y),
-    samples: 4,
+  samples: 4,
 });
 
 // Cameras
@@ -70,6 +82,17 @@ const skyShader = new THREE.ShaderMaterial({
     uCamWorld: { value: camera.matrixWorld }, 
     uCamPosition: { value: uCamPosition},
 
+    sunIntensity: { value: sunIntensity },
+    planetRadius: { value: planetRadius },
+    atmosphereRadius: { value: atmosphereRadius },
+    BrScat: { value: BrScat },
+    BrExt: { value: BrExt },
+    BmScat: { value: BmScat },
+    BmExt: { value: BmExt },
+    Hr: { value: Hr },
+    Hm: { value: Hm },
+    G: { value: g },
+
     sunDirection: { value: sunDirection },
     tScene: { value: rt.texture },
     tDepth: { value: rt.depthTexture },
@@ -82,6 +105,34 @@ const skyShader = new THREE.ShaderMaterial({
 });
 
 //Meshes and lights
+
+import {
+  transmittance,
+  skyRadiance,
+  type AtmosphereParams,
+} from './atmoMaths';
+
+const atmoParams: AtmosphereParams = {
+  planetRadius,
+  atmosphereRadius,
+  sunDirection,
+  sunIntensity,
+  BrScat,
+  BrExt,
+  BmScat,
+  BmExt,
+  Hr,
+  Hm,
+  g,
+};
+
+const sunTransmittance = new THREE.Vector3();
+const skyAmbientRadiance = new THREE.Vector3();
+const secondaryAmbientRadiance = new THREE.Vector3();
+const combinedAmbient = new THREE.Vector3();
+const skySampleDir = new THREE.Vector3();
+const altSampleDir = new THREE.Vector3();
+
 // const skyDome = new THREE.Mesh(new THREE.SphereGeometry(domeRadius, 32, 24), skyShader);
 const skyQuad = new THREE.Mesh(new THREE.PlaneGeometry(2,2), skyShader);
 skyQuad.frustumCulled = false;
@@ -89,7 +140,8 @@ skyQuad.frustumCulled = false;
 const dirLight = new THREE.DirectionalLight(0xFDF5C4, 5);
 dirLight.position.copy(sunDirection);
 dirLight.castShadow = true;
-const envLight = new THREE.AmbientLight(0x6767FF, 0.5);
+// const envLight = new THREE.AmbientLight(0x6767FF, 0.5);
+const hemiLight = new THREE.HemisphereLight(0x6767ff, 0x333333, 1.0);
 
 const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial);
 box.castShadow = true;
@@ -104,7 +156,7 @@ box.position.y = 1;
 // scene.add(skyDome);
 quadScene.add(skyQuad);
 scene.add(dirLight);
-scene.add(envLight);
+scene.add(hemiLight);
 
 scene.add(box);
 scene.add(plane);
@@ -118,7 +170,53 @@ function animate() {
   controls.update();
   uCamPosition.copy(camera.position);
   dirLight.position.copy(sunDirection);
+
+  // 1st raymarch: direct sun transmittance
+  transmittance(uCamPosition, sunDirection, 16, atmoParams, sunTransmittance);
+  dirLight.color.setRGB(
+    sunTransmittance.x,
+    sunTransmittance.y,
+    sunTransmittance.z
+  );
+  // Boost intensity slightly if you want stronger scene lighting at higher sun angles
+  dirLight.intensity = 5.0 * sunIntensity;
   
+  // 2nd raymarch: upper sky radiance -> hemiLight.color
+  skySampleDir
+    .set(sunDirection.x * 0.25, 0.7, sunDirection.z * 0.25)
+    .normalize();
+  skyRadiance(uCamPosition, skySampleDir, 16, 8, atmoParams, skyAmbientRadiance);
+
+  // 3rd raymarch: lower/opposite sky or bounce sample -> hemiLight.groundColor
+  altSampleDir
+    .set(-sunDirection.x * 0.5, 0.2, -sunDirection.z * 0.5)
+    .normalize();
+  skyRadiance(
+    uCamPosition,
+    altSampleDir,
+    12,
+    6,
+    atmoParams,
+    secondaryAmbientRadiance
+  );
+
+  const ambientExposure = 50.0;
+
+  // Sky color (upward-facing surfaces)
+  hemiLight.color.setRGB(
+    1.0 - Math.exp(-skyAmbientRadiance.x * ambientExposure),
+    1.0 - Math.exp(-skyAmbientRadiance.y * ambientExposure),
+    1.0 - Math.exp(-skyAmbientRadiance.z * ambientExposure)
+  );
+
+  // Ground/lower fill color (downward-facing surfaces)
+  hemiLight.groundColor.setRGB(
+    1.0 - Math.exp(-secondaryAmbientRadiance.x * ambientExposure),
+    1.0 - Math.exp(-secondaryAmbientRadiance.y * ambientExposure),
+    1.0 - Math.exp(-secondaryAmbientRadiance.z * ambientExposure)
+  );
+
+
   renderer.setRenderTarget(rt);
   renderer.render(scene, camera);
 

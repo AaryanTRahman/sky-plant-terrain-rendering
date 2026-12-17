@@ -19,18 +19,18 @@ varying vec2 vUv;
 
 uniform vec3 sunDirection;
 
-const float sunIntensity = 1.0;
+uniform float sunIntensity;
 
-const float planetRadius = 6360000.0;
-const float atmosphereRadius = 6620000.0;
+uniform float planetRadius;
+uniform float atmosphereRadius;
 
-const vec3 BrScat = vec3(5.8e-6, 13.5e-6, 33.1e-6);
-const vec3 BrExt = BrScat;
-const vec3 BmScat = vec3(21.0e-6);
-const vec3 BmExt = 1.1*BmScat;
-const float Hr = 8000.0;
-const float Hm = 1200.0;
-const float g = 0.76;
+uniform vec3 BrScat;
+uniform vec3 BrExt;
+uniform vec3 BmScat;
+uniform vec3 BmExt;
+uniform float Hr;
+uniform float Hm;
+uniform float g;
 
 
 
