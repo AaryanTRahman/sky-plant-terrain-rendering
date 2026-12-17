@@ -178,5 +178,5 @@ void main() {
         sceneColor + color * 1.0,
         1.0
     );
-    // gl_FragColor = vec4(vec3(depth), 1.0);
+    // gl_FragColor = vec4(vec3(Pm(sunDirectionDot, g)), 1.0);
 }

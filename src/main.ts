@@ -19,16 +19,16 @@ const uCamPosition = new THREE.Vector3();
 
 const sunIntensity = 1.0;
 
-const planetRadius = 6360000.0;
-const atmosphereRadius = 6620000.0;
+const planetRadius = 636000.0;
+const atmosphereRadius = 662000.0;
 
-const BrScat = new THREE.Vector3(5.8e-6, 13.5e-6, 33.1e-6);
+const BrScat = new THREE.Vector3(5.8e-5, 13.5e-5, 33.1e-5);
 const BrExt = BrScat;
-const BmScat = new THREE.Vector3().setScalar(21.0e-6);
+const BmScat = new THREE.Vector3().setScalar(21.0e-5);
 const BmExt = BmScat.clone().multiplyScalar(1.1);
-const Hr = 8000.0;
-const Hm = 1200.0;
-const g = 0.76;
+const Hr = 800.0;
+const Hm = 120.0;
+const g = 0.8;
 
 function updateSunDirection() {
   const phi = THREE.MathUtils.degToRad(sunParam.elevation);
@@ -91,7 +91,7 @@ const skyShader = new THREE.ShaderMaterial({
     BmExt: { value: BmExt },
     Hr: { value: Hr },
     Hm: { value: Hm },
-    G: { value: g },
+    g: { value: g },
 
     sunDirection: { value: sunDirection },
     tScene: { value: rt.texture },
@@ -129,7 +129,6 @@ const atmoParams: AtmosphereParams = {
 const sunTransmittance = new THREE.Vector3();
 const skyAmbientRadiance = new THREE.Vector3();
 const secondaryAmbientRadiance = new THREE.Vector3();
-const combinedAmbient = new THREE.Vector3();
 const skySampleDir = new THREE.Vector3();
 const altSampleDir = new THREE.Vector3();
 
@@ -146,7 +145,7 @@ const hemiLight = new THREE.HemisphereLight(0x6767ff, 0x333333, 1.0);
 const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial);
 box.castShadow = true;
 box.receiveShadow = true;
-const plane = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial);
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial);
 plane.castShadow = true;
 plane.receiveShadow = true;
 
@@ -179,7 +178,7 @@ function animate() {
     sunTransmittance.z
   );
   // Boost intensity slightly if you want stronger scene lighting at higher sun angles
-  dirLight.intensity = 5.0 * sunIntensity;
+  dirLight.intensity = 3.0 * sunIntensity;
   
   // 2nd raymarch: upper sky radiance -> hemiLight.color
   skySampleDir
